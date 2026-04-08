@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBTI Personality Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        input[type="range"] {
+            accent-color: #6366f1;
+            height: 12px;
+            border-radius: 9999px;
+        }
+        .value-display {
+            font-size: 2rem;
+            font-weight: 700;
+            min-width: 80px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+
+<div class="max-w-4xl mx-auto p-8">
+
+    <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold">MBTI Personality Test</h1>
+        <p class="mt-4 text-xl text-slate-600 dark:text-slate-400">80 questions • Rate how well each statement describes you</p>
+        <p class="text-sm text-slate-500 mt-6">0% = Does not describe me at all • 100% = Describes me very well</p>
+    </div>
+
+    <div id="questions-container" class="space-y-12"></div>
+
+    <div class="flex justify-center mt-20">
+        <button onclick="submitTest()" 
+                class="px-20 py-8 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-3xl rounded-3xl shadow-2xl transition-all">
+            Finish Test &amp; See My MBTI Type
+        </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results-screen" class="hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-14">
+
+            <div class="text-center mb-12">
+                <h2 class="text-5xl font-bold">Your MBTI Type</h2>
+                <div id="mbti-type" class="text-8xl font-black text-indigo-600 dark:text-indigo-400 mt-6 tracking-tighter">XXXX</div>
+                <div id="mbti-label" class="text-2xl text-slate-500 dark:text-slate-400 mt-3"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 mb-16">
+                <div class="text-center">
+                    <div class="text-sm font-semibold text-slate-500">Extraversion / Introversion</div>
+                    <div id="ei-bar" class="h-6 bg-slate-200 dark:bg-slate-700 rounded-full mt-3 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all" style="width: 50%"></div>
+                    </div>
+                    <div id="ei-result" class="mt-2 font-bold text-xl">50% E / 50% I</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-sm font-semibold text-slate-500">Sensing / Intuition</div>
+                    <div id="sn-bar" class="h-6 bg-slate-200 dark:bg-slate-700 rounded-full mt-3 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all" style="width: 50%"></div>
+                    </div>
+                    <div id="sn-result" class="mt-2 font-bold text-xl">50% S / 50% N</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-sm font-semibold text-slate-500">Thinking / Feeling</div>
+                    <div id="tf-bar" class="h-6 bg-slate-200 dark:bg-slate-700 rounded-full mt-3 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all" style="width: 50%"></div>
+                    </div>
+                    <div id="tf-result" class="mt-2 font-bold text-xl">50% T / 50% F</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-sm font-semibold text-slate-500">Judging / Perceiving</div>
+                    <div id="jp-bar" class="h-6 bg-slate-200 dark:bg-slate-700 rounded-full mt-3 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500 transition-all" style="width: 50%"></div>
+                    </div>
+                    <div id="jp-result" class="mt-2 font-bold text-xl">50% J / 50% P</div>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-6">
+                <button onclick="copyResults()" class="px-12 py-6 bg-slate-100 dark:bg-slate-800 rounded-3xl font-medium text-xl">📋 Copy Results</button>
+                <button onclick="saveAsImage()" class="px-12 py-6 bg-indigo-600 text-white rounded-3xl font-medium text-xl">📸 Save Image</button>
+            </div>
+
+            <div class="text-center mt-12">
+                <button onclick="restartTest()" class="underline text-slate-500">Retake Test</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 80 balanced MBTI questions (20 per dichotomy)
+const questions = [
+    // E/I - 20 questions
+    {text: "I feel energized when I am around other people.", dimension: "EI", direction: "E"},
+    {text: "I prefer to spend time alone to recharge my energy.", dimension: "EI", direction: "I"},
+    {text: "I enjoy being the center of attention at social events.", dimension: "EI", direction: "E"},
+    {text: "I think best when I am by myself.", dimension: "EI", direction: "I"},
+    {text: "I am outgoing and talkative in groups.", dimension: "EI", direction: "E"},
+    {text: "I need quiet time to process my thoughts.", dimension: "EI", direction: "I"},
+    {text: "I like meeting new people and making new friends.", dimension: "EI", direction: "E"},
+    {text: "I am more comfortable in small, intimate gatherings.", dimension: "EI", direction: "I"},
+    {text: "I speak my thoughts out loud to figure things out.", dimension: "EI", direction: "E"},
+    {text: "I prefer deep conversations with one or two people.", dimension: "EI", direction: "I"},
+    {text: "I get bored easily when I am alone for too long.", dimension: "EI", direction: "E"},
+    {text: "I am reserved and thoughtful before speaking.", dimension: "EI", direction: "I"},
+    {text: "I am comfortable initiating conversations with strangers.", dimension: "EI", direction: "E"},
+    {text: "I need time to reflect before making decisions.", dimension: "EI", direction: "I"},
+    {text: "I am expressive and show my emotions openly.", dimension: "EI", direction: "E"},
+    {text: "I keep my thoughts and feelings mostly to myself.", dimension: "EI", direction: "I"},
+    {text: "I enjoy being part of large social events.", dimension: "EI", direction: "E"},
+    {text: "I feel drained after spending too much time in crowds.", dimension: "EI", direction: "I"},
+    {text: "I am quick to engage in social activities.", dimension: "EI", direction: "E"},
+    {text: "I prefer to observe before participating.", dimension: "EI", direction: "I"},
+
+    // S/N - 20 questions
+    {text: "I focus on the practical and concrete facts.", dimension: "SN", direction: "S"},
+    {text: "I am interested in patterns, possibilities, and future trends.", dimension: "SN", direction: "N"},
+    {text: "I trust what I can see, hear, and touch.", dimension: "SN", direction: "S"},
+    {text: "I like to explore new ideas and theories.", dimension: "SN", direction: "N"},
+    {text: "I pay attention to details and specifics.", dimension: "SN", direction: "S"},
+    {text: "I think about the big picture and underlying meanings.", dimension: "SN", direction: "N"},
+    {text: "I prefer real-world, hands-on experience.", dimension: "SN", direction: "S"},
+    {text: "I enjoy imagining what could be possible.", dimension: "SN", direction: "N"},
+    {text: "I remember facts and details accurately.", dimension: "SN", direction: "S"},
+    {text: "I am drawn to abstract concepts and theories.", dimension: "SN", direction: "N"},
+    {text: "I value tradition and proven methods.", dimension: "SN", direction: "S"},
+    {text: "I like to innovate and find new ways of doing things.", dimension: "SN", direction: "N"},
+    {text: "I am realistic and practical in my approach.", dimension: "SN", direction: "S"},
+    {text: "I am intuitive and follow my hunches.", dimension: "SN", direction: "N"},
+    {text: "I focus on what is actually happening now.", dimension: "SN", direction: "S"},
+    {text: "I think about how things could be improved in the future.", dimension: "SN", direction: "N"},
+    {text: "I trust experience over theory.", dimension: "SN", direction: "S"},
+    {text: "I enjoy brainstorming creative possibilities.", dimension: "SN", direction: "N"},
+    {text: "I am grounded and down-to-earth.", dimension: "SN", direction: "S"},
+    {text: "I see connections and patterns others miss.", dimension: "SN", direction: "N"},
+
+    // T/F - 20 questions
+    {text: "I make decisions based on logic and objective facts.", dimension: "TF", direction: "T"},
+    {text: "I make decisions based on how they affect people and values.", dimension: "TF", direction: "F"},
+    {text: "I value fairness and justice above all.", dimension: "TF", direction: "T"},
+    {text: "I value harmony and empathy in relationships.", dimension: "TF", direction: "F"},
+    {text: "I am direct and honest even if it hurts feelings.", dimension: "TF", direction: "T"},
+    {text: "I am tactful and considerate of others' feelings.", dimension: "TF", direction: "F"},
+    {text: "I analyze situations objectively.", dimension: "TF", direction: "T"},
+    {text: "I consider how decisions will make people feel.", dimension: "TF", direction: "F"},
+    {text: "I prioritize truth over keeping the peace.", dimension: "TF", direction: "T"},
+    {text: "I prioritize maintaining good relationships.", dimension: "TF", direction: "F"},
+    {text: "I am logical and analytical in my thinking.", dimension: "TF", direction: "T"},
+    {text: "I am warm and empathetic toward others.", dimension: "TF", direction: "F"},
+    {text: "I focus on what is fair and reasonable.", dimension: "TF", direction: "T"},
+    {text: "I focus on what is kind and compassionate.", dimension: "TF", direction: "F"},
+    {text: "I can be critical when something is not logical.", dimension: "TF", direction: "T"},
+    {text: "I avoid conflict to protect people's feelings.", dimension: "TF", direction: "F"},
+    {text: "I like to solve problems with clear reasoning.", dimension: "TF", direction: "T"},
+    {text: "I like to support and encourage others emotionally.", dimension: "TF", direction: "F"},
+    {text: "I am firm and decisive when needed.", dimension: "TF", direction: "T"},
+    {text: "I am gentle and understanding with others.", dimension: "TF", direction: "F"},
+
+    // J/P - 20 questions
+    {text: "I like to plan things in advance and follow a schedule.", dimension: "JP", direction: "J"},
+    {text: "I prefer to keep my options open and be flexible.", dimension: "JP", direction: "P"},
+    {text: "I like to have things decided and settled.", dimension: "JP", direction: "J"},
+    {text: "I enjoy going with the flow and adapting as I go.", dimension: "JP", direction: "P"},
+    {text: "I am organized and like to finish tasks on time.", dimension: "JP", direction: "J"},
+    {text: "I am spontaneous and like to explore new possibilities.", dimension: "JP", direction: "P"},
+    {text: "I prefer structure and clear expectations.", dimension: "JP", direction: "J"},
+    {text: "I prefer freedom and minimal restrictions.", dimension: "JP", direction: "P"},
+    {text: "I like to make lists and follow through on plans.", dimension: "JP", direction: "J"},
+    {text: "I like to keep things open-ended and see what happens.", dimension: "JP", direction: "P"},
+    {text: "I feel more comfortable when things are settled.", dimension: "JP", direction: "J"},
+    {text: "I feel more comfortable when I can change plans easily.", dimension: "JP", direction: "P"},
+    {text: "I am decisive and like to reach conclusions quickly.", dimension: "JP", direction: "J"},
+    {text: "I like to gather more information before deciding.", dimension: "JP", direction: "P"},
+    {text: "I like to have a clear goal and direction.", dimension: "JP", direction: "J"},
+    {text: "I like to explore different paths without rushing.", dimension: "JP", direction: "P"},
+    {text: "I am good at sticking to deadlines.", dimension: "JP", direction: "J"},
+    {text: "I am good at adapting to last-minute changes.", dimension: "JP", direction: "P"},
+    {text: "I prefer order and predictability.", dimension: "JP", direction: "J"},
+    {text: "I prefer variety and spontaneity.", dimension: "JP", direction: "P"}
+];
+
+let userAnswers = new Array(80).fill(50);
+
+function renderQuestions() {
+    const container = document.getElementById('questions-container');
+    let html = '';
+
+    questions.forEach((q, i) => {
+        const id = `q${i}`;
+        html += `
+            <div class="question-card bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl p-10">
+                <div class="text-slate-700 dark:text-slate-200 text-lg leading-relaxed mb-8">${q.text}</div>
+                <div class="flex flex-col items-center">
+                    <input type="range" id="${id}" min="0" max="100" value="50" 
+                           oninput="updateValue(this, ${i})" class="w-full mb-4">
+                    <div class="flex justify-between w-full text-sm text-slate-400">
+                        <span>0% - Not at all</span>
+                        <span id="${id}-val" class="font-bold text-indigo-600 dark:text-indigo-400 text-2xl">50%</span>
+                        <span>100% - Very much</span>
+                    </div>
+                </div>
+            </div>`;
+    });
+
+    container.innerHTML = html;
+}
+
+function updateValue(slider, index) {
+    document.getElementById(slider.id + '-val').textContent = slider.value + '%';
+    userAnswers[index] = parseInt(slider.value);
+}
+
+function submitTest() {
+    document.getElementById('questions-container').classList.add('hidden');
+    document.querySelector('button[onclick="submitTest()"]').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+    showResults();
+}
+
+function calculateDichotomies() {
+    let e = 0, i = 0, s = 0, n = 0, t = 0, f = 0, j = 0, p = 0;
+
+    questions.forEach((q, idx) => {
+        const score = userAnswers[idx];
+        if (q.dimension === "EI") {
+            if (q.direction === "E") e += score;
+            else i += (100 - score);
+        }
+        if (q.dimension === "SN") {
+            if (q.direction === "S") s += score;
+            else n += (100 - score);
+        }
+        if (q.dimension === "TF") {
+            if (q.direction === "T") t += score;
+            else f += (100 - score);
+        }
+        if (q.dimension === "JP") {
+            if (q.direction === "J") j += score;
+            else p += (100 - score);
+        }
+    });
+
+    const totalEI = e + i;
+    const totalSN = s + n;
+    const totalTF = t + f;
+    const totalJP = j + p;
+
+    return {
+        EI: Math.round((e / totalEI) * 100),
+        SN: Math.round((s / totalSN) * 100),
+        TF: Math.round((t / totalTF) * 100),
+        JP: Math.round((j / totalJP) * 100),
+        type: (e > i ? 'E' : 'I') + (s > n ? 'S' : 'N') + (t > f ? 'T' : 'F') + (j > p ? 'J' : 'P')
+    };
+}
+
+function showResults() {
+    const result = calculateDichotomies();
+
+    document.getElementById('mbti-type').textContent = result.type;
+    document.getElementById('mbti-label').innerHTML = `
+        Extraversion: ${result.EI}% • Introversion: ${100 - result.EI}%<br>
+        Sensing: ${result.SN}% • Intuition: ${100 - result.SN}%<br>
+        Thinking: ${result.TF}% • Feeling: ${100 - result.TF}%<br>
+        Judging: ${result.JP}% • Perceiving: ${100 - result.JP}%
+    `;
+
+    // Update bars
+    document.getElementById('ei-bar').innerHTML = `<div class="h-full bg-gradient-to-r from-blue-500 to-indigo-500" style="width: ${result.EI}%"></div>`;
+    document.getElementById('sn-bar').innerHTML = `<div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500" style="width: ${result.SN}%"></div>`;
+    document.getElementById('tf-bar').innerHTML = `<div class="h-full bg-gradient-to-r from-amber-500 to-orange-500" style="width: ${result.TF}%"></div>`;
+    document.getElementById('jp-bar').innerHTML = `<div class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500" style="width: ${result.JP}%"></div>`;
+}
+
+function copyResults() {
+    const result = calculateDichotomies();
+    let text = `My MBTI Type: ${result.type}\n\n`;
+    text += `Extraversion: ${result.EI}% / Introversion: ${100 - result.EI}%\n`;
+    text += `Sensing: ${result.SN}% / Intuition: ${100 - result.SN}%\n`;
+    text += `Thinking: ${result.TF}% / Feeling: ${100 - result.TF}%\n`;
+    text += `Judging: ${result.JP}% / Perceiving: ${100 - result.JP}%\n`;
+    navigator.clipboard.writeText(text).then(() => alert("Results copied!"));
+}
+
+function saveAsImage() {
+    const resultsDiv = document.getElementById('results-screen');
+    html2canvas(resultsDiv, {scale: 2}).then(canvas => {
+        const a = document.createElement('a');
+        a.download = 'mbti-results.png';
+        a.href = canvas.toDataURL();
+        a.click();
+    });
+}
+
+function restartTest() {
+    location.reload();
+}
+
+// Initialize
+renderQuestions();
+</script>
+
+</body>
+</html>
